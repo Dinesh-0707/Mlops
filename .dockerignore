@@ -1,0 +1,11 @@
+.git
+.venv
+mlruns
+mlflow.db
+logs
+tests
+reports
+.github
+__pycache__
+reports/*
+!reports/drift_simulation.csv

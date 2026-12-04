@@ -1,0 +1,49 @@
+name: CI/CD
+
+on:
+  push: { branches: [main] }
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix: { python: ["3.11", "3.12"] }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: { python-version: "${{ matrix.python }}", cache: pip }
+      - run: pip install -r requirements-ml.txt
+      - run: ruff check .
+      - run: pytest -q
+      - name: Train pipeline smoke test (reproducible, seeded)
+        run: python -m churn.train --n-samples 4000
+      - name: Drift simulation (demonstrates retrain trigger)
+        run: python -m churn.simulate_drift
+      - uses: actions/upload-artifact@v4
+        if: matrix.python == '3.11'
+        with: { name: drift-report, path: reports/ }
+
+  docker:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: write }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build image (trains model inside the build)
+        run: docker build -t churn-api:${{ github.sha }} .
+      - name: Smoke-test container
+        run: |
+          docker run -d -p 8000:8000 --name api churn-api:${{ github.sha }}
+          for i in $(seq 1 20); do curl -fs localhost:8000/health && break || sleep 2; done
+          curl -fs -X POST localhost:8000/predict -H 'content-type: application/json' \
+            -d '{"tenure_months":5,"monthly_charges":89.5,"support_tickets_90d":3,"logins_30d":4,"num_products":1,"autopay":0,"contract_type":"month-to-month","payment_method":"electronic_check"}'
+      - name: Push to GHCR (main only)
+        if: github.ref == 'refs/heads/main'
+        run: |
+          echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
+          IMG=ghcr.io/${{ github.repository }}/churn-api
+          docker tag churn-api:${{ github.sha }} $IMG:latest
+          docker tag churn-api:${{ github.sha }} $IMG:${{ github.sha }}
+          docker push $IMG:latest && docker push $IMG:${{ github.sha }}

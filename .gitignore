@@ -1,0 +1,11 @@
+.venv/
+__pycache__/
+*.pyc
+mlruns/
+mlflow.db
+models/
+logs/
+reports/retrained_model/
+reports/evidently_drift_week_*.html
+.pytest_cache/
+.ruff_cache/
