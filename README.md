@@ -22,7 +22,7 @@ A production-style ML system that predicts whether a subscription customer will 
 | Compare LogReg / Random Forest / XGBoost | `churn/train.py` — 5-fold CV + validation + test metrics, winner chosen on validation ROC-AUC, F1-optimal threshold |
 | MLflow tracking | parent run per training + nested run per candidate; params, metrics, model artifact, optional registry (`--register`) |
 | Data validation | `churn/validation.py` (schema, nulls, ranges, categories, target) + strict pydantic models on the API (422 on bad input) |
-| Web dashboard | `churn/static/index.html`, served at `/` by the API: predict form, model comparison, drift chart with retrain trigger |
+| Web dashboard | `churn/static/index.html`, served at `/` by the API: monitoring dashboard (metric tiles, ROC-AUC over time, prediction distribution, top drifted features, policy decision, week slider/replay), predict form, model versions, policy page |
 | Docker | `Dockerfile` — stage 1 trains, stage 2 is a slim non-root serving image with healthcheck |
 | FastAPI | `churn/api.py` |
 | Tests + CI/CD | `tests/` (validation, data, training, MLflow, monitoring policy, API) · `.github/workflows/ci.yml`, `drift-monitor.yml` |

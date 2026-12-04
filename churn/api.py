@@ -128,12 +128,28 @@ def home():
 
 @app.get("/dashboard/data")
 def dashboard_data():
-    """Model comparison + drift-simulation results for the web dashboard."""
+    """Everything the web dashboard needs: model header, metrics, drift-simulation results."""
     m = _predictor().metadata
     sim_path = C.REPORTS_DIR / "drift_simulation.csv"
+    det_path = C.REPORTS_DIR / "drift_details.json"
     sim = json.loads(pd.read_csv(sim_path).to_json(orient="records")) if sim_path.exists() else None
-    return {"models": m["all_models"], "selected": m["model_name"], "threshold": m["threshold"],
-            "baseline": m["baseline_roc_auc"], "n_train_rows": m["n_train_rows"], "simulation": sim}
+    details = json.loads(det_path.read_text()) if det_path.exists() else None
+    n_pred, last_pred = 0, None
+    if C.PREDICTION_LOG.exists():
+        with C.PREDICTION_LOG.open() as fh:
+            lines = fh.readlines()
+        n_pred = len(lines)
+        last_pred = json.loads(lines[-1])["ts"] if lines else None
+    return {
+        "model": {k: m[k] for k in ("model_name", "model_version", "trained_at", "threshold",
+                                    "baseline_roc_auc", "n_train_rows", "churn_rate", "data_hash")},
+        "models": m["all_models"], "selected": m["model_name"], "metrics": m["metrics"],
+        "live": {"total_predictions": n_pred, "last_prediction": last_pred},
+        "policy": {"psi": C.PSI_DRIFT_THRESHOLD, "share_warn": C.DRIFT_SHARE_WARN,
+                   "share_retrain": C.DRIFT_SHARE_RETRAIN, "auc_warn": C.AUC_DROP_WARN,
+                   "auc_retrain": C.AUC_DROP_RETRAIN},
+        "simulation": sim, "details": details,
+    }
 
 
 @app.get("/health")

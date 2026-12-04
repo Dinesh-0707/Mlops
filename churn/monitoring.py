@@ -51,6 +51,26 @@ def drift_table(
     return pd.DataFrame(rows)
 
 
+def feature_distribution(reference: pd.DataFrame, current: pd.DataFrame, col: str, bins: int = 10) -> dict:
+    """Side-by-side distributions (proportions) of one feature, for dashboards."""
+    if col in C.CATEGORICAL_FEATURES or reference[col].nunique() <= 2:
+        cats = sorted(set(reference[col].unique()) | set(current[col].unique()), key=str)
+        r = reference[col].value_counts(normalize=True).reindex(cats, fill_value=0)
+        c = current[col].value_counts(normalize=True).reindex(cats, fill_value=0)
+        return {"labels": [str(x) for x in cats], "ref": r.round(4).tolist(), "cur": c.round(4).tolist()}
+    lo = float(min(reference[col].min(), current[col].min()))
+    hi = float(max(reference[col].max(), current[col].max()))
+    edges = np.linspace(lo, hi, bins + 1)
+    r = np.histogram(reference[col], edges)[0] / len(reference)
+    c = np.histogram(current[col], edges)[0] / len(current)
+    return {"labels": [f"{edges[i]:.0f}" if hi > 20 else f"{edges[i]:.1f}" for i in range(bins)],
+            "ref": r.round(4).tolist(), "cur": c.round(4).tolist()}
+
+
+def probability_histogram(proba, bins: int = 10) -> list[float]:
+    return (np.histogram(proba, np.linspace(0, 1, bins + 1))[0] / len(proba)).round(4).tolist()
+
+
 def performance(y_true, proba, threshold: float) -> dict[str, float]:
     from churn.train import compute_metrics
 

@@ -1,13 +1,13 @@
-week,drift_level,churn_rate,drift_share,max_psi,top_drift_feature,static_auc,static_status,managed_auc,managed_model,managed_status,reasons,managed_note
-1,0.0,0.164,0.0,0.0063,logins_30d,0.8549,OK,0.8549,20261204202154,OK,,
-2,0.0,0.169,0.0,0.0101,total_charges,0.8342,OK,0.8342,20261204202154,OK,,
-3,0.05,0.198,0.0,0.0171,logins_30d,0.8284,OK,0.8284,20261204202154,OK,,
-4,0.1,0.236,0.0,0.0483,logins_30d,0.8185,OK,0.8185,20261204202154,OK,,
-5,0.2,0.326,0.0,0.1953,logins_30d,0.8278,OK,0.8278,20261204202154,OK,,
-6,0.35,0.479,0.33,0.5443,logins_30d,0.7915,RETRAIN,0.7915,20261204202154,RETRAIN,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.035 below baseline 0.826",retrained after this week's evaluation
-7,0.5,0.656,0.33,1.1808,logins_30d,0.7846,RETRAIN,0.8062,20261204202239,WARN,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.042 below baseline 0.826",
-8,0.65,0.78,0.33,2.0047,logins_30d,0.7678,RETRAIN,0.7998,20261204202239,RETRAIN,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.059 below baseline 0.826",retrained after this week's evaluation
-9,0.8,0.876,0.33,3.3968,logins_30d,0.738,RETRAIN,0.8191,20261204202305,OK,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.088 below baseline 0.826",
-10,0.9,0.916,0.56,4.0768,logins_30d,0.7404,RETRAIN,0.8326,20261204202305,OK,"56% of features drifted (monthly_charges, support_tickets_90d, logins_30d, autopay, contract_type); ROC-AUC fell 0.086 below baseline 0.826",
-11,1.0,0.952,0.56,5.1153,logins_30d,0.6912,RETRAIN,0.8042,20261204202305,WARN,"56% of features drifted (monthly_charges, support_tickets_90d, logins_30d, autopay, contract_type); ROC-AUC fell 0.135 below baseline 0.826",
-12,1.0,0.952,0.67,5.1634,logins_30d,0.6934,RETRAIN,0.811,20261204202305,WARN,"67% of features drifted (monthly_charges, support_tickets_90d, logins_30d, autopay, contract_type, payment_method); ROC-AUC fell 0.133 below baseline 0.826",
+week,drift_level,churn_rate,drift_share,max_psi,top_drift_feature,static_auc,static_status,static_precision,static_recall,static_f1,managed_precision,managed_recall,managed_f1,managed_auc,managed_model,managed_status,reasons,managed_note
+1,0.0,0.164,0.0,0.0063,logins_30d,0.8549,OK,0.4715,0.6069,0.5307,0.4715,0.6069,0.5307,0.8549,20261204202154,OK,,
+2,0.0,0.169,0.0,0.0101,total_charges,0.8342,OK,0.4667,0.5937,0.5226,0.4667,0.5937,0.5226,0.8342,20261204202154,OK,,
+3,0.05,0.198,0.0,0.0171,logins_30d,0.8284,OK,0.5119,0.6134,0.5581,0.5119,0.6134,0.5581,0.8284,20261204202154,OK,,
+4,0.1,0.236,0.0,0.0483,logins_30d,0.8185,OK,0.546,0.6023,0.5728,0.546,0.6023,0.5728,0.8185,20261204202154,OK,,
+5,0.2,0.326,0.0,0.1953,logins_30d,0.8278,OK,0.6587,0.6466,0.6526,0.6587,0.6466,0.6526,0.8278,20261204202154,OK,,
+6,0.35,0.479,0.33,0.5443,logins_30d,0.7915,RETRAIN,0.735,0.6214,0.6735,0.735,0.6214,0.6735,0.7915,20261204202154,RETRAIN,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.035 below baseline 0.826",retrained after this week's evaluation
+7,0.5,0.656,0.33,1.1808,logins_30d,0.7846,RETRAIN,0.846,0.6694,0.7474,0.7912,0.837,0.8134,0.8062,20261204203706,WARN,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.042 below baseline 0.826",
+8,0.65,0.78,0.33,2.0047,logins_30d,0.7678,RETRAIN,0.8961,0.6821,0.7746,0.8587,0.8803,0.8694,0.7998,20261204203706,RETRAIN,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.059 below baseline 0.826",retrained after this week's evaluation
+9,0.8,0.876,0.33,3.3968,logins_30d,0.738,RETRAIN,0.9371,0.6867,0.7926,0.9142,0.9368,0.9254,0.8191,20261204203732,OK,"33% of features drifted (monthly_charges, support_tickets_90d, logins_30d); ROC-AUC fell 0.088 below baseline 0.826",
+10,0.9,0.916,0.56,4.0768,logins_30d,0.7404,RETRAIN,0.9559,0.6861,0.7988,0.9412,0.9542,0.9476,0.8326,20261204203732,OK,"56% of features drifted (monthly_charges, support_tickets_90d, logins_30d, autopay, contract_type); ROC-AUC fell 0.086 below baseline 0.826",
+11,1.0,0.952,0.56,5.1153,logins_30d,0.6912,RETRAIN,0.9708,0.7091,0.8196,0.9634,0.9594,0.9614,0.8042,20261204203732,WARN,"56% of features drifted (monthly_charges, support_tickets_90d, logins_30d, autopay, contract_type); ROC-AUC fell 0.135 below baseline 0.826",
+12,1.0,0.952,0.67,5.1634,logins_30d,0.6934,RETRAIN,0.9709,0.6891,0.8061,0.9598,0.9611,0.9605,0.811,20261204203732,WARN,"67% of features drifted (monthly_charges, support_tickets_90d, logins_30d, autopay, contract_type, payment_method); ROC-AUC fell 0.133 below baseline 0.826",

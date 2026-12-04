@@ -16,13 +16,21 @@ Run:  python -m churn.simulate_drift
 from __future__ import annotations
 
 import argparse
+import json
 from pathlib import Path
 
 import pandas as pd
 
 from churn import config as C
 from churn.data import generate_customers
-from churn.monitoring import decide, drift_table, evidently_report, performance
+from churn.monitoring import (
+    decide,
+    drift_table,
+    evidently_report,
+    feature_distribution,
+    performance,
+    probability_histogram,
+)
 from churn.predictor import Predictor
 from churn.train import train
 
@@ -39,6 +47,8 @@ def run(model_dir: Path, reports_dir: Path, batch_size: int = 3000, use_mlflow: 
     managed_since = -cooldown
 
     history: list[pd.DataFrame] = []
+    details: list[dict] = []
+    ref_hist = probability_histogram(pred.predict_proba(reference[C.FEATURES]))
     rows, retrain_week, retrain_weeks = [], None, []
     for week, d in enumerate(DRIFT_SCHEDULE, start=1):
         batch = generate_customers(batch_size, seed=1000 + week, drift=d)
@@ -46,19 +56,31 @@ def run(model_dir: Path, reports_dir: Path, batch_size: int = 3000, use_mlflow: 
         X, y = batch[C.FEATURES], batch[C.TARGET]
 
         # static = never retrained; managed = follows the policy
-        static_auc = performance(y, pred.predict_proba(X), pred.threshold)["roc_auc"]
+        s_proba = pred.predict_proba(X)
+        m_proba = managed.predict_proba(X)
+        s_perf = performance(y, s_proba, pred.threshold)
+        m_perf = performance(y, m_proba, managed.threshold)
+        static_auc, m_auc = s_perf["roc_auc"], m_perf["roc_auc"]
         drift = drift_table(reference, X)
         static_dec = decide(drift, baseline, static_auc)
-
         m_drift = drift_table(managed_ref, X)
-        m_auc = performance(y, managed.predict_proba(X), managed.threshold)["roc_auc"]
         m_dec = decide(m_drift, managed_baseline, m_auc)
+        top = drift.sort_values("psi", ascending=False)
+        details.append({
+            "week": week,
+            "pred_hist": {"reference": ref_hist, "static": probability_histogram(s_proba),
+                          "managed": probability_histogram(m_proba)},
+            "features": [{"name": r.feature, "psi": float(r.psi), "drifted": bool(r.drifted),
+                          **feature_distribution(reference, X, r.feature)} for r in top.itertuples()],
+        })
 
         rows.append({
             "week": week, "drift_level": d, "churn_rate": round(y.mean(), 3),
             "drift_share": round(drift["drifted"].mean(), 2),
             "max_psi": drift["psi"].max(), "top_drift_feature": drift.sort_values("psi").iloc[-1]["feature"],
             "static_auc": round(static_auc, 4), "static_status": static_dec.status,
+            **{f"static_{k}": round(s_perf[k], 4) for k in ("precision", "recall", "f1")},
+            **{f"managed_{k}": round(m_perf[k], 4) for k in ("precision", "recall", "f1")},
             "managed_auc": round(m_auc, 4), "managed_model": managed.version,
             "managed_status": m_dec.status, "reasons": "; ".join(static_dec.reasons),
         })
@@ -81,6 +103,7 @@ def run(model_dir: Path, reports_dir: Path, batch_size: int = 3000, use_mlflow: 
 
     df = pd.DataFrame(rows)
     df.to_csv(reports_dir / "drift_simulation.csv", index=False)
+    (reports_dir / "drift_details.json").write_text(json.dumps(details))
     _plot(df, baseline, retrain_week, retrain_weeks, reports_dir / "drift_simulation.png")
     _markdown(df, baseline, retrain_week, reports_dir / "drift_simulation.md")
     return df

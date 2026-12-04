@@ -1,88 +1,225 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Churn Prediction Platform</title>
+<title>Churn Monitor</title>
 <style>
-:root{--bg:#f6f7f9;--card:#fff;--ink:#1c2430;--mut:#667085;--line:#e4e7ec;--acc:#2f5bea;--red:#d92d20;--grn:#12a150;--amb:#dc8a00}
-*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,Segoe UI,sans-serif;background:var(--bg);color:var(--ink)}
-header{padding:28px 20px 8px;max-width:1100px;margin:auto}h1{margin:0;font-size:24px}header p{color:var(--mut);margin:4px 0 0}
-main{max-width:1100px;margin:auto;padding:12px 20px 48px;display:grid;gap:18px;grid-template-columns:1fr 1fr}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
-.card.wide{grid-column:1/-1}h2{margin:0 0 12px;font-size:17px}
-.grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
-input,select{width:100%;padding:8px;border:1px solid var(--line);border-radius:8px;font:inherit}
-button{background:var(--acc);color:#fff;border:0;border-radius:8px;padding:10px 16px;font:inherit;cursor:pointer}
-button.ghost{background:#eef2ff;color:var(--acc)}.row{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}
-#result{margin-top:16px;padding:14px;border-radius:10px;background:#f9fafb;border:1px solid var(--line);display:none}
-.big{font-size:34px;font-weight:700}.pill{display:inline-block;padding:2px 10px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}
-.low,.OK{background:var(--grn)}.medium,.WARN{background:var(--amb)}.high,.RETRAIN{background:var(--red)}
-.bar{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin-top:8px}.bar i{display:block;height:100%}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:8px;text-align:right;border-bottom:1px solid var(--line)}
-th:first-child,td:first-child{text-align:left}tr.best td{font-weight:600;background:#f0f5ff}
-.err{color:var(--red);margin-top:10px;font-size:13px}.mut{color:var(--mut);font-size:13px}
-svg text{font:11px system-ui;fill:#667085}.legend span{margin-right:14px;font-size:13px}.legend i{display:inline-block;width:12px;height:3px;margin-right:5px;vertical-align:middle}
-@media(max-width:800px){main{grid-template-columns:1fr}}
+:root{--bg:#f1f3f8;--card:#fff;--ink:#1f2937;--mut:#6b7280;--line:#e5e7eb;--b1:#3d5fc4;--b2:#5fd0e0;--red:#e0433a;--grn:#17a55a;--amb:#e59a0e;--side:#fff}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font:14px/1.45 "Segoe UI",system-ui,sans-serif;color:var(--ink);background:var(--bg);display:flex}
+aside{width:220px;background:var(--side);border-right:1px solid var(--line);flex:none;display:flex;flex-direction:column;min-height:100vh;position:sticky;top:0;height:100vh}
+.logo{padding:22px 18px 16px;text-align:center;border-bottom:1px solid var(--line)}
+.logo .mark{width:52px;height:52px;border-radius:12px;background:var(--b1);margin:0 auto 8px;display:grid;place-items:center;color:#fff;font-size:26px}
+.logo b{color:var(--b1);font-size:14px}.logo small{display:block;color:var(--mut);font-size:11px}
+nav{padding:12px 10px;flex:1}nav a{display:flex;gap:10px;align-items:center;padding:11px 14px;border-radius:8px;color:#374151;text-decoration:none;cursor:pointer;margin-bottom:2px}
+nav a:hover{background:#f5f7fb}nav a.on{background:#e8eefc;color:var(--b1);font-weight:600}nav a span.i{width:18px;text-align:center}
+.side-foot{padding:14px;border-top:1px solid var(--line);font-size:12px}.side-foot a{color:var(--b1);text-decoration:none;display:block;padding:3px 0}
+.main{flex:1;min-width:0}
+.head{background:#fff;padding:22px 28px 18px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.head h1{margin:0;font-size:24px;font-weight:600}.sub{color:var(--mut);font-size:12px;margin:2px 0 14px}
+.meta{display:flex;gap:44px;flex-wrap:wrap}.meta div small{display:block;color:var(--mut);font-size:11px}.meta div span{font-weight:600;font-size:13px}
+.bar{display:flex;align-items:center;gap:12px;padding:16px 28px 0;flex-wrap:wrap}
+.ctl{background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;display:flex;gap:10px;align-items:center;font-size:13px}
+.ctl input[type=range]{width:200px;accent-color:var(--b1)}
+.seg{display:flex;background:#fff;border:1px solid var(--line);border-radius:8px;overflow:hidden}
+.seg button{border:0;background:#fff;padding:8px 14px;font:inherit;cursor:pointer;color:#374151}.seg button.on{background:var(--b1);color:#fff}
+.btn{background:var(--b1);color:#fff;border:0;border-radius:8px;padding:9px 16px;font:inherit;cursor:pointer}.btn.ghost{background:#e8eefc;color:var(--b1)}
+.spacer{flex:1}
+.view{display:none;padding:16px 28px 40px}.view.on{display:block}
+.grid{display:grid;gap:16px}.g4{grid-template-columns:repeat(4,minmax(0,1fr))}.g32{grid-template-columns:minmax(0,2fr) minmax(0,1fr)}.g23{grid-template-columns:minmax(0,1fr) minmax(0,1.6fr)}.g2{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
+.card{overflow-x:auto;background:var(--card);border-radius:6px;box-shadow:0 1px 4px rgba(16,24,40,.08);padding:16px 18px;min-width:0}
+.card h3{margin:0 0 6px;font-size:14px;font-weight:600}.tag{font-size:12px;color:var(--mut)}.dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:6px}
+.tile{text-align:center;padding-bottom:22px}.tile .v{font-size:48px;font-weight:700;color:var(--b1);margin:18px 0 4px}.tile .d{font-size:12px}
+.up{color:var(--grn)}.down{color:var(--red)}
+.pill{display:inline-block;padding:2px 11px;border-radius:99px;font-size:12px;font-weight:600;color:#fff}.OK,.low{background:var(--grn)}.WARN,.medium{background:var(--amb)}.RETRAIN,.high{background:var(--red)}
+table{width:100%;border-collapse:collapse}th{font-size:11px;color:var(--mut);font-weight:600;text-align:left;padding:8px 6px;border-bottom:1px solid var(--line)}
+td{padding:7px 6px;border-bottom:1px solid #f0f1f4;vertical-align:middle}tr.hi td{background:#f6f7fb}
+.gauge{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:8px 0}.gauge i{display:block;height:100%}
+svg text{font:10.5px "Segoe UI",system-ui;fill:#6b7280}
+label{display:block;font-size:12px;color:var(--mut);margin-bottom:3px}
+input:not([type=range]),select{width:100%;padding:8px;border:1px solid var(--line);border-radius:6px;font:inherit}
+.form{display:grid;grid-template-columns:1fr 1fr;gap:12px}.err{color:var(--red);margin-top:10px}
+.big{font-size:42px;font-weight:700;color:var(--b1)}.prog{height:10px;background:var(--line);border-radius:6px;overflow:hidden;margin:10px 0}.prog i{display:block;height:100%}
+ul.r{margin:6px 0 0 18px;padding:0;color:#374151}.note{color:var(--mut);font-size:12px;margin-top:10px}
+@media(max-width:1000px){.g4{grid-template-columns:1fr 1fr}.g32,.g23,.g2{grid-template-columns:1fr}aside{display:none}}
 </style></head><body>
-<header><h1>Churn Prediction Platform</h1>
-<p>Predict customer cancellations · compare models · watch drift and see when retraining should happen. <a href="/docs">API docs</a></p></header>
-<main>
-<section class="card"><h2>Predict churn for a customer</h2>
-<form id="f"><div class="grid">
-<div><label>Tenure (months)</label><input name="tenure_months" type="number" min="0" max="120" required></div>
-<div><label>Monthly charges ($)</label><input name="monthly_charges" type="number" step="0.01" min="0" required></div>
-<div><label>Support tickets (90 days)</label><input name="support_tickets_90d" type="number" min="0" required></div>
-<div><label>Logins (30 days)</label><input name="logins_30d" type="number" min="0" required></div>
-<div><label>Number of products</label><input name="num_products" type="number" min="1" max="20" required></div>
-<div><label>Autopay</label><select name="autopay"><option value="1">Yes</option><option value="0">No</option></select></div>
-<div><label>Contract</label><select name="contract_type"><option>month-to-month</option><option>one-year</option><option>two-year</option></select></div>
-<div><label>Payment method</label><select name="payment_method"><option value="credit_card">Credit card</option><option value="bank_transfer">Bank transfer</option><option value="electronic_check">Electronic check</option><option value="mailed_check">Mailed check</option></select></div>
+<aside>
+ <div class="logo"><div class="mark">⟳</div><b>Churn Monitor</b><small>Subscription Churn Prediction</small></div>
+ <nav>
+  <a data-v="dash" class="on"><span class="i">▦</span>Dashboard</a>
+  <a data-v="predict"><span class="i">◎</span>Predict</a>
+  <a data-v="models"><span class="i">☰</span>Models &amp; Versions</a>
+  <a data-v="policy"><span class="i">⚠</span>Retraining Policy</a>
+ </nav>
+ <div class="side-foot"><a href="/docs" target="_blank">API documentation ↗</a><a href="/health" target="_blank">Service health ↗</a></div>
+</aside>
+<div class="main">
+ <div class="head"><h1>Churn Prediction</h1><div class="sub" id="upd">Loading…</div>
+  <div class="meta">
+   <div style="max-width:300px"><small>Description</small><span>Predict which subscribers will cancel in the next billing cycle</span></div>
+   <div><small>Last Version</small><span id="m-ver">–</span></div>
+   <div><small>Version First Seen</small><span id="m-seen">–</span></div>
+   <div><small>Last Predict</small><span id="m-last">–</span></div>
+   <div><small>Total Predictions</small><span id="m-total">–</span></div>
+  </div></div>
+
+ <!-- DASHBOARD -->
+ <section class="view on" id="v-dash">
+  <div class="bar" style="padding:0 0 16px">
+   <div class="ctl">📅 Production week <input type="range" id="wk" min="1" max="12" value="1"><b id="wk-l">1</b></div>
+   <button class="btn ghost" id="play">▶ Replay drift</button>
+   <div class="spacer"></div>
+   <span class="tag">Serving model</span>
+   <div class="seg" id="mode"><button data-m="static" class="on">Original (v1)</button><button data-m="managed">Policy-managed</button></div>
+  </div>
+  <div class="grid g4" id="tiles"></div>
+  <div class="grid g32" style="margin-top:16px">
+   <div class="card"><h3>ROC-AUC over time</h3><div class="tag"><span class="dot" style="background:var(--b1)"></span>Original model, never retrained <span class="dot" style="background:var(--b2);margin-left:12px"></span>Policy-managed model <span class="dot" style="background:#9ca3af;margin-left:12px"></span>Training baseline</div><div id="c-auc"></div></div>
+   <div class="card" id="status"></div>
+  </div>
+  <div class="grid g23" style="margin-top:16px">
+   <div class="card"><h3>Prediction Distribution</h3><div class="tag"><span class="dot" style="background:var(--b1)"></span>Training <span class="dot" style="background:var(--b2);margin-left:12px"></span>Selected week</div><div id="c-pred"></div></div>
+   <div class="card"><h3>Top Drifted Features</h3><div class="tag"><span class="dot" style="background:var(--b1)"></span>Training <span class="dot" style="background:var(--b2);margin-left:12px"></span>Production (selected week)</div>
+    <table><thead><tr><th>Name</th><th>PSI</th><th>Training</th><th>Production</th></tr></thead><tbody id="drift"></tbody></table></div>
+  </div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><h3>Share of drifted features</h3><div class="tag">PSI ≥ 0.2 counts as drifted</div><div id="c-share"></div></div>
+   <div class="card"><h3>Churn rate in production</h3><div class="tag">Share of customers who actually cancelled</div><div id="c-churn"></div></div>
+  </div>
+ </section>
+
+ <!-- PREDICT -->
+ <section class="view" id="v-predict">
+  <div class="grid g2">
+   <div class="card"><h3>Score a customer</h3><div class="tag" style="margin-bottom:12px">Calls <code>POST /predict</code></div>
+    <form id="f"><div class="form">
+     <div><label>Tenure (months)</label><input name="tenure_months" type="number" min="0" max="120" required></div>
+     <div><label>Monthly charges ($)</label><input name="monthly_charges" type="number" step="0.01" min="0" required></div>
+     <div><label>Support tickets (90 days)</label><input name="support_tickets_90d" type="number" min="0" required></div>
+     <div><label>Logins (30 days)</label><input name="logins_30d" type="number" min="0" required></div>
+     <div><label>Number of products</label><input name="num_products" type="number" min="1" max="20" required></div>
+     <div><label>Autopay</label><select name="autopay"><option value="1">Yes</option><option value="0">No</option></select></div>
+     <div><label>Contract</label><select name="contract_type"><option>month-to-month</option><option>one-year</option><option>two-year</option></select></div>
+     <div><label>Payment method</label><select name="payment_method"><option value="credit_card">Credit card</option><option value="bank_transfer">Bank transfer</option><option value="electronic_check">Electronic check</option><option value="mailed_check">Mailed check</option></select></div>
+    </div>
+    <div style="display:flex;gap:8px;margin-top:14px;flex-wrap:wrap"><button class="btn">Predict</button><button type="button" class="btn ghost" data-p="risky">Example: at-risk</button><button type="button" class="btn ghost" data-p="loyal">Example: loyal</button></div></form>
+    <div class="err" id="err"></div></div>
+   <div class="card" id="result"><h3>Result</h3><div class="tag">Submit the form to see a prediction.</div></div>
+  </div>
+ </section>
+
+ <!-- MODELS -->
+ <section class="view" id="v-models">
+  <div class="card"><h3>Model comparison</h3><div class="tag" style="margin-bottom:8px">Stratified 5-fold CV on train, then validation and held-out test. Winner picked on validation ROC-AUC.</div>
+   <table><thead><tr><th>Model</th><th>CV AUC</th><th>Val AUC</th><th>Test AUC</th><th>Test PR-AUC</th><th>Test F1</th><th>Test precision</th><th>Test recall</th></tr></thead><tbody id="mtab"></tbody></table></div>
+  <div class="grid g2" style="margin-top:16px">
+   <div class="card"><h3>Deployed version</h3><table id="vtab"></table></div>
+   <div class="card"><h3>Retrained versions (drift simulation)</h3><div id="rtab" class="tag">–</div></div>
+  </div>
+ </section>
+
+ <!-- POLICY -->
+ <section class="view" id="v-policy">
+  <div class="card"><h3>When should we retrain?</h3>
+   <p>Drift on its own is a <b>warning</b>, not a trigger. Retraining costs compute, review time and risk, so the policy asks for evidence that the model is actually getting worse &mdash; unless drift is so severe that waiting for delayed labels would be reckless.</p>
+   <table><thead><tr><th style="width:110px">Status</th><th>Rule</th></tr></thead><tbody id="ptab"></tbody></table>
+   <p class="note">Drift is measured per feature with the Population Stability Index (PSI). ROC-AUC is compared with the baseline measured on the held-out test set at training time. Thresholds live in <code>churn/config.py</code>.</p></div>
+ </section>
 </div>
-<div class="row"><button>Predict</button><button type="button" class="ghost" data-p="risky">Example: at-risk</button><button type="button" class="ghost" data-p="loyal">Example: loyal</button></div></form>
-<div id="result"></div><div class="err" id="err"></div></section>
 
-<section class="card"><h2>Model comparison</h2><div id="models" class="mut">Loading…</div>
-<p class="mut" id="mnote"></p></section>
-
-<section class="card wide"><h2>Drift simulation: when should we retrain?</h2>
-<div id="sim" class="mut">Loading…</div></section>
-</main>
 <script>
-const $=s=>document.querySelector(s),P={
-risky:{tenure_months:5,monthly_charges:89.5,support_tickets_90d:3,logins_30d:4,num_products:1,autopay:0,contract_type:"month-to-month",payment_method:"electronic_check"},
-loyal:{tenure_months:60,monthly_charges:55,support_tickets_90d:0,logins_30d:25,num_products:4,autopay:1,contract_type:"two-year",payment_method:"credit_card"}};
-function fill(p){for(const k in p)$('[name='+k+']').value=p[k]}fill(P.risky);
-document.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>fill(P[b.dataset.p]));
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const B1='#3d5fc4',B2='#5fd0e0',f=(x,n=3)=>x==null?'–':(+x).toFixed(n);
+let D=null,S=[],W=1,mode='static',timer=null;
+
+/* ---------- navigation ---------- */
+$$('nav a').forEach(a=>a.onclick=()=>{$$('nav a').forEach(x=>x.classList.toggle('on',x===a));$$('.view').forEach(v=>v.classList.toggle('on',v.id==='v-'+a.dataset.v))});
+$$('#mode button').forEach(b=>b.onclick=()=>{mode=b.dataset.m;$$('#mode button').forEach(x=>x.classList.toggle('on',x===b));render()});
+$('#wk').oninput=e=>{W=+e.target.value;render()};
+$('#play').onclick=()=>{if(timer){clearInterval(timer);timer=null;$('#play').textContent='▶ Replay drift';return}
+ W=1;$('#play').textContent='❚❚ Pause';timer=setInterval(()=>{if(W>=S.length){clearInterval(timer);timer=null;$('#play').textContent='▶ Replay drift';return}W++;$('#wk').value=W;render()},900);$('#wk').value=1;render()};
+
+/* ---------- svg helpers ---------- */
+function bars(series,labels,{w=420,h=210,colors=[B1,B2],pct=true}={}){
+ const m={l:36,r:8,t:8,b:24},mx=Math.max(.01,...series.flat())*1.1,n=labels.length,bw=(w-m.l-m.r)/n,k=series.length;let g='';
+ for(let i=0;i<=4;i++){const v=mx*i/4,y=m.t+(h-m.t-m.b)*(1-i/4);g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${m.l-5}" y="${y+3}" text-anchor="end">${pct?Math.round(v*100)+'%':v.toFixed(1)}</text>`}
+ series.forEach((s,j)=>s.forEach((v,i)=>{const bh=(h-m.t-m.b)*v/mx,x=m.l+i*bw+bw*.12+j*(bw*.76/k);g+=`<rect x="${x}" y="${h-m.b-bh}" width="${bw*.76/k}" height="${bh}" fill="${colors[j]}" opacity=".9"/>`}));
+ labels.forEach((l,i)=>{if(n<=12||i%2==0)g+=`<text x="${m.l+i*bw+bw/2}" y="${h-8}" text-anchor="middle">${l}</text>`});
+ return `<svg viewBox="0 0 ${w} ${h}" width="100%">${g}</svg>`}
+function mini(series,w=170,h=44){const n=series[0].length,mx=Math.max(.01,...series.flat()),bw=w/n;let g='';
+ series.forEach((s,j)=>s.forEach((v,i)=>{const bh=(h-4)*v/mx;g+=`<rect x="${i*bw+1+j*0}" y="${h-bh}" width="${bw-2}" height="${bh}" fill="${j?B2:B1}"/>`}));
+ return `<svg viewBox="0 0 ${w} ${h}" style="width:100%;max-width:150px;height:${h}px">${g}</svg>`}
+function lines(defs,{w=640,h=230,lo=null,hi=null,marks=[],hl=[],pct=false}={}){
+ const m={l:44,r:14,t:10,b:26},vals=defs.flatMap(d=>d.y).concat(hl.map(x=>x.v));
+ lo=lo??Math.floor(Math.min(...vals)*20-1)/20;hi=hi??Math.ceil(Math.max(...vals)*20)/20;
+ const X=i=>m.l+i/(S.length-1)*(w-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(h-m.t-m.b),step=(hi-lo)>.5?.1:.05;let g='';
+ for(let v=lo;v<=hi+1e-9;v+=step)g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${m.l-6}" y="${Y(v)+3}" text-anchor="end">${pct?Math.round(v*100)+'%':v.toFixed(2)}</text>`;
+ S.forEach((s,i)=>g+=`<text x="${X(i)}" y="${h-8}" text-anchor="middle">${s.week}</text>`);
+ hl.forEach(x=>g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${Y(x.v)}" y2="${Y(x.v)}" stroke="${x.c}" stroke-dasharray="${x.d}"/>`);
+ marks.forEach(x=>g+=`<line x1="${X(x.i)}" x2="${X(x.i)}" y1="${m.t}" y2="${h-m.b}" stroke="#1f2937" stroke-dasharray="4 3" opacity=".7"/><text x="${X(x.i)+5}" y="${m.t+11}" style="fill:#1f2937;font-weight:600">${x.t}</text>`);
+ g+=`<rect x="${X(W-1)-14}" y="${m.t}" width="28" height="${h-m.t-m.b}" fill="${B1}" opacity=".08"/>`;
+ defs.forEach(d=>{g+=`<polyline fill="none" stroke="${d.c}" stroke-width="2.4" points="${d.y.map((v,i)=>X(i)+','+Y(v)).join(' ')}"/>`+d.y.map((v,i)=>`<circle cx="${X(i)}" cy="${Y(v)}" r="${i==W-1?5:3}" fill="${d.c}"/>`).join('')});
+ return `<svg viewBox="0 0 ${w} ${h}" width="100%">${g}</svg>`}
+function colbars(vals,{w=420,h=200,hl=[],color=B1}={}){
+ const m={l:40,r:10,t:10,b:26},hi=Math.max(...vals,...hl.map(x=>x.v))*1.15||1,n=vals.length,bw=(w-m.l-m.r)/n;let g='';
+ for(let i=0;i<=4;i++){const y=m.t+(h-m.t-m.b)*(1-i/4);g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y}" y2="${y}" stroke="#eef0f3"/><text x="${m.l-5}" y="${y+3}" text-anchor="end">${Math.round(hi*i/4*100)}%</text>`}
+ vals.forEach((v,i)=>{const bh=(h-m.t-m.b)*v/hi;g+=`<rect x="${m.l+i*bw+bw*.15}" y="${h-m.b-bh}" width="${bw*.7}" height="${bh}" fill="${i==W-1?B1:'#b9c6ee'}"/><text x="${m.l+i*bw+bw/2}" y="${h-8}" text-anchor="middle">${S[i].week}</text>`});
+ hl.forEach(x=>{const y=m.t+(h-m.t-m.b)*(1-x.v/hi);g+=`<line x1="${m.l}" x2="${w-m.r}" y1="${y}" y2="${y}" stroke="${x.c}" stroke-dasharray="5 4"/>`});
+ return `<svg viewBox="0 0 ${w} ${h}" width="100%">${g}</svg>`}
+
+/* ---------- dashboard ---------- */
+const key=k=>`${mode}_${k}`;
+function render(){if(!S.length)return;const s=S[W-1],p=S[Math.max(0,W-2)],base=D.model.baseline_roc_auc;$('#wk-l').textContent=W;
+ const tile=(t,k)=>{const v=s[key(k)],pv=W>1?p[key(k)]:null,d=pv==null?'':v-pv,
+   dh=pv==null?'<span class="tag">first week</span>':`<span class="${d>=0?'up':'down'}">${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(3)} vs last week</span>`;
+   return `<div class="card tile"><h3 style="text-align:left">${t}</h3><div class="tag" style="text-align:left"><span class="dot" style="background:${B1}"></span>${t} · week ${W} · ${mode==='static'?'original model':'policy-managed'}</div><div class="v">${f(v)}</div><div class="d">${dh}</div></div>`};
+ $('#tiles').innerHTML=tile('ROC-AUC','auc')+tile('Precision','precision')+tile('Recall','recall')+tile('F1 score','f1');
+ const first=S.findIndex(x=>x.static_status==='RETRAIN'),rw=S.map((x,i)=>x.managed_note?i:-1).filter(i=>i>=0);
+ $('#c-auc').innerHTML=lines([{y:S.map(x=>x.static_auc),c:B1},{y:S.map(x=>x.managed_auc),c:B2}],
+  {hl:[{v:base,c:'#9ca3af',d:'5 4'},{v:base-D.policy.auc_retrain,c:'#e0433a',d:'2 3'}],marks:first>=0?[{i:first,t:`retrain triggered · week ${S[first].week}`}]:[]});
+ const st=mode==='static'?s.static_status:s.managed_status,det=D.details?.[W-1],dr=s.drift_share,reasons=(mode==='static'?s.reasons:'')||'';
+ const auc=s[key('auc')],drop=base-auc;
+ $('#status').innerHTML=`<h3>Policy decision · week ${W}</h3><div style="margin:10px 0"><span class="pill ${st}" style="font-size:15px;padding:4px 16px">${st}</span></div>
+  <div class="tag">Features drifted</div><div class="gauge"><i style="width:${dr*100}%;background:${dr>=D.policy.share_retrain?'var(--red)':dr>=D.policy.share_warn?'var(--amb)':'var(--grn)'}"></i></div><b>${Math.round(dr*100)}%</b> <span class="tag">(warn ≥${D.policy.share_warn*100}%, severe ≥${D.policy.share_retrain*100}%)</span>
+  <div class="tag" style="margin-top:12px">ROC-AUC vs baseline ${f(base)}</div><b class="${drop>=D.policy.auc_warn?'down':'up'}">${drop>0?'−':'+'}${Math.abs(drop).toFixed(3)}</b> <span class="tag">(retrain at −${D.policy.auc_retrain})</span>
+  ${reasons?`<ul class="r">${reasons.split('; ').map(r=>`<li>${r}</li>`).join('')}</ul>`:''}
+  ${mode==='managed'&&s.managed_note?'<p class="note">⟳ Model retrained after this week.</p>':''}`;
+ if(det){const L=det.pred_hist.reference.map((_,i)=>(i/10).toFixed(1));
+  $('#c-pred').innerHTML=bars([det.pred_hist.reference,det.pred_hist[mode]],L,{w:360,h:230});
+  $('#drift').innerHTML=det.features.slice(0,6).map(x=>`<tr class="${x.drifted?'hi':''}"><td><b>${x.name}</b></td><td><span class="${x.psi>=.2?'down':''}"><b>${f(x.psi)}</b></span></td><td>${mini([x.ref])}</td><td>${mini([x.cur])}</td></tr>`).join('')}
+ $('#c-share').innerHTML=colbars(S.map(x=>x.drift_share),{hl:[{v:D.policy.share_warn,c:'#e59a0e'},{v:D.policy.share_retrain,c:'#e0433a'}]});
+ $('#c-churn').innerHTML=colbars(S.map(x=>x.churn_rate),{});
+ const mm=D.model;$('#upd').innerHTML=`⟳ Model trained ${new Date(mm.trained_at).toLocaleString()} · simulation week ${W} of ${S.length}`}
+
+/* ---------- other views ---------- */
+function other(){const mm=D.model,sel=D.selected;
+ $('#m-ver').textContent=`v1_${sel}`;$('#m-seen').textContent=new Date(mm.trained_at).toLocaleString([], {dateStyle:'medium',timeStyle:'short'});
+ $('#m-last').textContent=D.live.last_prediction?new Date(D.live.last_prediction).toLocaleString([], {dateStyle:'medium',timeStyle:'short'}):'No live predictions yet';
+ $('#m-total').textContent=D.live.total_predictions.toLocaleString();
+ $('#mtab').innerHTML=Object.entries(D.models).map(([n,m])=>`<tr class="${n===sel?'hi':''}"><td><b>${n.replace(/_/g,' ')}</b>${n===sel?' <span class="pill OK">deployed</span>':''}</td><td>${f(m.cv_roc_auc_mean)} ± ${f(m.cv_roc_auc_std)}</td><td>${f(m.val_roc_auc)}</td><td>${f(m.test_roc_auc)}</td><td>${f(m.test_pr_auc)}</td><td>${f(m.test_f1)}</td><td>${f(m.test_precision)}</td><td>${f(m.test_recall)}</td></tr>`).join('');
+ const row=(a,b)=>`<tr><td class="tag">${a}</td><td><b>${b}</b></td></tr>`;
+ $('#vtab').innerHTML=row('Version',mm.model_version)+row('Algorithm',sel)+row('Decision threshold',f(mm.threshold,2))+row('Training rows',mm.n_train_rows.toLocaleString())+row('Churn rate (train)',(mm.churn_rate*100).toFixed(1)+'%')+row('Data hash',mm.data_hash)+row('Baseline ROC-AUC (test)',f(mm.baseline_roc_auc));
+ const ev=S.filter(x=>x.managed_note);$('#rtab').innerHTML=ev.length?`<table><thead><tr><th>Retrained after</th><th>Reason</th></tr></thead><tbody>${ev.map(x=>`<tr><td>week ${x.week}</td><td>${(x.reasons||'').replace(/;/g,'<br>')}</td></tr>`).join('')}</tbody></table>`:'Run <code>python -m churn.simulate_drift</code> to generate retraining events.';
+ const p=D.policy;$('#ptab').innerHTML=`<tr><td><span class="pill RETRAIN">RETRAIN</span></td><td>ROC-AUC ≥ ${p.auc_retrain} below baseline<br>or ≥ ${p.share_warn*100}% of features drifted <b>and</b> ROC-AUC ≥ ${p.auc_warn} down<br>or ≥ ${p.share_retrain*100}% of features drifted while labels have not arrived yet</td></tr>
+  <tr><td><span class="pill WARN">WARN</span></td><td>≥ ${p.share_warn*100}% of features drifted (PSI ≥ ${p.psi}), or ROC-AUC ≥ ${p.auc_warn} below baseline</td></tr>
+  <tr><td><span class="pill OK">OK</span></td><td>Everything else</td></tr>`}
+
+/* ---------- predict form ---------- */
+const P={risky:{tenure_months:5,monthly_charges:89.5,support_tickets_90d:3,logins_30d:4,num_products:1,autopay:0,contract_type:"month-to-month",payment_method:"electronic_check"},
+ loyal:{tenure_months:60,monthly_charges:55,support_tickets_90d:0,logins_30d:25,num_products:4,autopay:1,contract_type:"two-year",payment_method:"credit_card"}};
+const fill=p=>{for(const k in p)$('[name='+k+']').value=p[k]};fill(P.risky);
+$$('[data-p]').forEach(b=>b.onclick=()=>fill(P[b.dataset.p]));
 $('#f').onsubmit=async e=>{e.preventDefault();$('#err').textContent='';
- const d=Object.fromEntries(new FormData(e.target));
- for(const k of ['tenure_months','support_tickets_90d','logins_30d','num_products','autopay'])d[k]=+d[k];d.monthly_charges=+d.monthly_charges;
- const r=await fetch('/predict',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)});
- const j=await r.json();if(!r.ok){$('#err').textContent=(j.detail&&j.detail[0]?j.detail[0].loc.slice(-1)+': '+j.detail[0].msg:j.detail)||'Request failed';return}
- const p=j.churn_probability,c=j.risk_band==='high'?'var(--red)':j.risk_band==='medium'?'var(--amb)':'var(--grn)';
- $('#result').style.display='block';$('#result').innerHTML=`<div class="big">${(p*100).toFixed(1)}%</div>churn probability · <span class="pill ${j.risk_band}">${j.risk_band} risk</span>
- <div class="bar"><i style="width:${p*100}%;background:${c}"></i></div>
- <p class="mut">Prediction: ${j.churn_prediction?'<b>likely to cancel</b>':'likely to stay'} · model ${j.model_version}</p>`};
-const f=(x,n=3)=>x==null?'–':(+x).toFixed(n);
-fetch('/dashboard/data').then(r=>r.json()).then(d=>{
- const rows=Object.entries(d.models).map(([n,m])=>`<tr class="${n===d.selected?'best':''}"><td>${n.replace(/_/g,' ')}${n===d.selected?' ★':''}</td><td>${f(m.cv_roc_auc_mean)}</td><td>${f(m.val_roc_auc)}</td><td>${f(m.test_roc_auc)}</td><td>${f(m.test_f1)}</td></tr>`).join('');
- $('#models').innerHTML=`<table><tr><th>Model</th><th>CV AUC</th><th>Val AUC</th><th>Test AUC</th><th>Test F1</th></tr>${rows}</table>`;
- $('#mnote').textContent=`★ selected on validation ROC-AUC · decision threshold ${f(d.threshold,2)} · trained on ${d.n_train_rows.toLocaleString()} rows.`;
- d.simulation?sim(d.simulation,d.baseline):$('#sim').textContent='No simulation found. Run: python -m churn.simulate_drift';
-}).catch(()=>{$('#models').textContent='Model not loaded.'});
-function sim(S,base){const W=900,H=300,m={l:46,r:16,t:12,b:28},xs=S.map(s=>s.week);
- const lo=Math.floor(Math.min(...S.map(s=>Math.min(s.static_auc,s.managed_auc)))*20-1)/20,hi=Math.ceil(Math.max(base,...S.map(s=>Math.max(s.static_auc,s.managed_auc)))*20)/20;
- const X=w=>m.l+(w-1)/(xs.length-1)*(W-m.l-m.r),Y=v=>m.t+(hi-v)/(hi-lo)*(H-m.t-m.b);
- const line=(k,c)=>`<polyline fill="none" stroke="${c}" stroke-width="2.5" points="${S.map(s=>X(s.week)+','+Y(s[k])).join(' ')}"/>`+S.map(s=>`<circle cx="${X(s.week)}" cy="${Y(s[k])}" r="3.5" fill="${c}"/>`).join('');
- let g='';for(let v=lo;v<=hi+1e-9;v+=.05)g+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#eef0f3"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end">${v.toFixed(2)}</text>`;
- S.forEach(s=>g+=`<text x="${X(s.week)}" y="${H-8}" text-anchor="middle">${s.week}</text>`);
- const first=S.find(s=>s.static_status==='RETRAIN');
- const mark=first?`<line x1="${X(first.week)}" x2="${X(first.week)}" y1="${m.t}" y2="${H-m.b}" stroke="#1c2430" stroke-dasharray="4 3"/><text x="${X(first.week)+5}" y="${m.t+12}" style="fill:#1c2430;font-weight:600">retrain triggered (week ${first.week})</text>`:'';
- const th=base-0.05;
- $('#sim').innerHTML=`<div class="legend"><span><i style="background:#d92d20"></i>Static model (never retrained)</span><span><i style="background:#12a150"></i>Managed model (retrains on policy)</span><span><i style="background:#98a2b3"></i>Baseline ${base.toFixed(3)}</span></div>
- <svg viewBox="0 0 ${W} ${H}" width="100%">${g}<line x1="${m.l}" x2="${W-m.r}" y1="${Y(base)}" y2="${Y(base)}" stroke="#98a2b3" stroke-dasharray="5 4"/>
- ${th>lo?`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(th)}" y2="${Y(th)}" stroke="#d92d20" stroke-dasharray="2 3" opacity=".5"/>`:''}${mark}${line('static_auc','#d92d20')}${line('managed_auc','#12a150')}</svg>
- <div class="mut" style="text-align:center">week · ROC-AUC</div>
- <table style="margin-top:12px"><tr><th>Week</th>${S.map(s=>`<th>${s.week}</th>`).join('')}</tr>
- <tr><td>Drift level</td>${S.map(s=>`<td>${s.drift_level}</td>`).join('')}</tr>
- <tr><td>Features drifted</td>${S.map(s=>`<td>${Math.round(s.drift_share*100)}%</td>`).join('')}</tr>
- <tr><td>Policy decision</td>${S.map(s=>`<td><span class="pill ${s.static_status}">${s.static_status}</span></td>`).join('')}</tr></table>
- <p class="mut">Drift alone is only a warning. Retraining fires when ROC-AUC drops ≥0.05 below baseline, or ≥30% of features drift <i>and</i> AUC is ≥0.02 down, or ≥50% drift while labels are still missing.</p>`}
+ const d=Object.fromEntries(new FormData(e.target));for(const k of['tenure_months','support_tickets_90d','logins_30d','num_products','autopay','monthly_charges'])d[k]=+d[k];
+ const r=await fetch('/predict',{method:'POST',headers:{'content-type':'application/json'},body:JSON.stringify(d)}),j=await r.json();
+ if(!r.ok){$('#err').textContent=j.detail&&j.detail[0]?j.detail[0].loc.slice(-1)+': '+j.detail[0].msg:(j.detail||'Request failed');return}
+ const c=j.risk_band==='high'?'var(--red)':j.risk_band==='medium'?'var(--amb)':'var(--grn)';
+ $('#result').innerHTML=`<h3>Result</h3><div class="big">${(j.churn_probability*100).toFixed(1)}%</div><div class="tag">probability of cancelling</div>
+  <div class="prog"><i style="width:${j.churn_probability*100}%;background:${c}"></i></div>
+  <span class="pill ${j.risk_band}">${j.risk_band} risk</span> &nbsp; ${j.churn_prediction?'<b>Likely to cancel</b>':'Likely to stay'}
+  <p class="note">Model version ${j.model_version}. This request was logged and counts toward live drift monitoring.</p>`;refreshLive()};
+async function refreshLive(){const d=await (await fetch('/dashboard/data')).json();D.live=d.live;other()}
+
+/* ---------- boot ---------- */
+fetch('/dashboard/data').then(r=>r.json()).then(d=>{D=d;S=d.simulation||[];other();
+ if(!S.length){$('#tiles').innerHTML='<div class="card" style="grid-column:1/-1">No drift simulation found. Run <code>python -m churn.simulate_drift</code>.</div>';return}
+ $('#wk').max=S.length;render()}).catch(()=>{$('#upd').textContent='Model not loaded. Run python -m churn.train and restart the API.'});
 </script></body></html>

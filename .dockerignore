@@ -9,3 +9,4 @@ reports
 __pycache__
 reports/*
 !reports/drift_simulation.csv
+!reports/drift_details.json

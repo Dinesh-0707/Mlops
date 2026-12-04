@@ -61,6 +61,7 @@ def test_drift_endpoint_needs_data(client):
 
 
 def test_dashboard(client):
-    assert "Churn Prediction Platform" in client.get("/").text
+    assert "Churn Monitor" in client.get("/").text
     d = client.get("/dashboard/data").json()
     assert set(d["models"]) == {"logistic_regression", "random_forest", "xgboost"}
+    assert d["model"]["model_version"] and "policy" in d and d["live"]["total_predictions"] >= 0
