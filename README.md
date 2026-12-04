@@ -79,6 +79,18 @@ is actually degrading (or drift so severe that waiting for delayed labels is ris
 
 The Evidently report for the trigger week is `reports/evidently_drift_week_6.html`.
 
+## Deploy (free live link)
+
+`render.yaml` is a Render Blueprint. The Docker build trains the model, so the deployed service always
+ships a model that matches the code.
+
+1. Push the repo to GitHub, then sign in at [render.com](https://render.com) with GitHub.
+2. **New → Blueprint**, pick this repo, and apply. The first build takes a few minutes.
+3. Your dashboard is at `https://<service-name>.onrender.com` (API docs at `/docs`).
+
+The free plan sleeps after ~15 minutes idle, so the first request after a pause takes about 30-60 seconds.
+Add the live URL to the top of this README.
+
 ## Design notes & trade-offs
 
 - **Synthetic data** keeps the repo self-contained and lets drift be injected with a known ground truth. Pass

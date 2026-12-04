@@ -22,5 +22,7 @@ ENV CHURN_MODEL_DIR=/app/models PREDICTION_LOG=/app/logs/predictions.jsonl
 RUN mkdir -p /app/logs && chown app /app/logs
 USER app
 EXPOSE 8000
-HEALTHCHECK --interval=30s --timeout=3s CMD curl -fs http://localhost:8000/health || exit 1
-CMD ["uvicorn", "churn.api:app", "--host", "0.0.0.0", "--port", "8000"]
+ENV PORT=8000
+HEALTHCHECK --interval=30s --timeout=3s CMD curl -fs http://localhost:${PORT}/health || exit 1
+# Hosts such as Render/Railway inject $PORT; default to 8000 locally
+CMD ["sh", "-c", "uvicorn churn.api:app --host 0.0.0.0 --port ${PORT}"]
