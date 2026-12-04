@@ -1,5 +1,7 @@
 # End-to-End MLOps Churn Prediction Platform
 
+**Live demo: https://churn-mlops-znk6.onrender.com/** (free hosting: the first load after idle can take up to a minute)
+
 A production-style ML system that predicts whether a subscription customer will cancel — taken from
 **experimentation → tracked training → validated, containerised serving → monitoring → retraining decision**.
 
