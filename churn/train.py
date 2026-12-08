@@ -108,6 +108,13 @@ def data_fingerprint(df: pd.DataFrame) -> str:
     return hashlib.sha256(h.tobytes()).hexdigest()[:16]
 
 
+def split_data(X: pd.DataFrame, y: pd.Series, seed: int = C.SEED):
+    """60 / 20 / 20 stratified split: train, validation, test (X, X, X, y, y, y)."""
+    X_tr, X_tmp, y_tr, y_tmp = train_test_split(X, y, test_size=0.4, stratify=y, random_state=seed)
+    X_val, X_te, y_val, y_te = train_test_split(X_tmp, y_tmp, test_size=0.5, stratify=y_tmp, random_state=seed)
+    return X_tr, X_val, X_te, y_tr, y_val, y_te
+
+
 # ----------------------------------------------------------------------------
 # Training
 # ----------------------------------------------------------------------------
@@ -129,9 +136,7 @@ def train(
     validate_dataframe(df, require_target=True).raise_if_invalid()
     X, y = df[C.FEATURES], df[C.TARGET].astype(int)
 
-    # 60 / 20 / 20 stratified split
-    X_tr, X_tmp, y_tr, y_tmp = train_test_split(X, y, test_size=0.4, stratify=y, random_state=seed)
-    X_val, X_te, y_val, y_te = train_test_split(X_tmp, y_tmp, test_size=0.5, stratify=y_tmp, random_state=seed)
+    X_tr, X_val, X_te, y_tr, y_val, y_te = split_data(X, y, seed)
 
     mlflow = None
     if use_mlflow:

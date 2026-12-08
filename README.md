@@ -5,6 +5,29 @@
 A production-style ML system that predicts whether a subscription customer will cancel — taken from
 **experimentation → tracked training → validated, containerised serving → monitoring → retraining decision**.
 
+**All data is synthetic.** The results show how the system behaves on a simulator, not on real customers.
+
+![Dashboard demo](docs/demo/demo.gif)
+
+[Demo video (42 seconds, WebM)](docs/demo/demo.webm) · [Model card](docs/model_card.md) ·
+[Model comparison](docs/model_report.md) · [Dataset](docs/datasets.md) · [Data dictionary and SQL](docs/data_dictionary.md)
+
+## The problem and who it is for
+
+A subscription business loses revenue when customers cancel, and a retention team can only contact some of them.
+A churn score ranks who to look at first. A score also gets worse as pricing and behaviour change, usually without
+anyone noticing, so the second question is **when the model should be replaced**.
+
+| User | Question | Where to look |
+|---|---|---|
+| Retention or customer success team | Which customers are at highest risk? | Predict page, `POST /predict/batch` |
+| Data scientist | Is the model better than a simple rule? | [Model comparison](docs/model_report.md) |
+| ML engineer or model owner | Is it still working, and should we retrain? | Dashboard, retraining policy |
+
+The model estimates risk only. It does not say why a customer would leave or whether an offer would change that.
+
+## Architecture
+
 ```
  synthetic/real data ──► validation ──► training pipeline ──► MLflow (runs, metrics, model registry)
                                               │
@@ -27,7 +50,7 @@ A production-style ML system that predicts whether a subscription customer will 
 | Web dashboard | `churn/static/index.html`, served at `/` by the API: monitoring dashboard (metric tiles, ROC-AUC over time, prediction distribution, top drifted features, policy decision, week slider/replay), predict form, model versions, policy page |
 | Docker | `Dockerfile` — stage 1 trains, stage 2 is a slim non-root serving image with healthcheck |
 | FastAPI | `churn/api.py` |
-| Tests + CI/CD | `tests/` (validation, data, training, MLflow, monitoring policy, API) · `.github/workflows/ci.yml`, `drift-monitor.yml` |
+| Tests + CI/CD | `tests/` (validation, data, training, MLflow, monitoring policy, API, comparison, SQL) · `.github/workflows/ci.yml`, `drift-monitor.yml` |
 | Drift + performance monitoring | `churn/monitoring.py` — PSI per feature, Evidently HTML report, ROC-AUC vs. baseline |
 | **Advanced: simulate drift & retrain trigger** | `churn/simulate_drift.py` → `reports/drift_simulation.{png,md,csv}` |
 
@@ -43,12 +66,54 @@ python -m churn.simulate_drift        # 12-week drift replay + retrain decision
 docker build -t churn-api . && docker run -p 8000:8000 churn-api
 ```
 
+### Reproducing the results
+
+Use Python 3.12. [`constraints-tested.txt`](constraints-tested.txt) lists the library versions behind the numbers
+in this repository.
+
+```bash
+pip install -r requirements-ml.txt -c constraints-tested.txt
+python -m churn.train                 # 12,000 rows, seed 42; writes models/
+python -m churn.evaluate              # baselines, intervals, segments -> docs/model_report.md
+python -m churn.simulate_drift        # rewrites reports/
+python sql/run_sql.py                 # SQL quality checks and segment churn
+pytest -q
+```
+
+Model versions and timestamps differ on every run; the metrics should not, on the same platform and library versions.
+The Docker image and CI run Linux with the latest compatible versions, so their numbers can differ slightly.
+
+### Calling the API
+
 ```bash
 curl -X POST localhost:8000/predict -H 'content-type: application/json' -d '{
   "tenure_months": 5, "monthly_charges": 89.5, "support_tickets_90d": 3, "logins_30d": 4,
   "num_products": 1, "autopay": 0, "contract_type": "month-to-month", "payment_method": "electronic_check"}'
-# {"churn_probability":0.87,"churn_prediction":1,"risk_band":"high","model_version":"2026..."}
+# {"churn_probability":0.92,"churn_prediction":1,"risk_band":"high","model_version":"2026..."}
 ```
+
+## Validation and model comparison
+
+Stratified 60/20/20 split. The model and its threshold are chosen on the validation set; the 2,400-row test set is
+used only for reporting. `churn.train` also runs 5-fold cross-validation on the training split.
+
+| Model (test set) | ROC-AUC | PR-AUC | Churn rate in the top 10% by score |
+|---|---|---|---|
+| No skill (same score for everyone) | 0.500 | 0.167 | 16.2% |
+| One rule: contract type | 0.713 | 0.264 | 27.1% |
+| Logistic regression | 0.825 | 0.485 | 55.4% |
+| Random forest | 0.822 | 0.503 | 58.3% |
+| XGBoost | 0.826 | 0.500 | 58.8% |
+
+- All three trained models clearly beat both baselines.
+- XGBoost's lead over logistic regression is 0.001 (95% CI -0.010 to +0.013): **not a real difference** on this data.
+- Which of the two gets deployed depends on where the model is built, because their validation scores differ by less
+  than 0.001. Windows with Python 3.12 (the table above, the drift reports and the demo video) selects XGBoost. The
+  Linux Docker image, and the live demo when checked on 8 December 2026, selects **logistic regression**.
+- Both miss most churners on fixed-term contracts: logistic regression catches 4% on one-year and none on two-year
+  contracts, XGBoost about 10% on each.
+
+Full report, including 10 repeat seeds and calibration: [docs/model_report.md](docs/model_report.md).
 
 ## Drift simulation & retraining policy
 
@@ -71,15 +136,17 @@ is actually degrading (or drift so severe that waiting for delayed labels is ris
 
 | | |
 |---|---|
-| Model comparison (test ROC-AUC) | XGBoost **0.826** · Logistic Regression 0.825 · Random Forest 0.822 |
+| Training baseline (test ROC-AUC) | 0.826 |
 | First drift warning | week 6 (3 of 9 features with PSI ≥ 0.2) |
 | Retrain triggered | week 6: ROC-AUC 0.035 under baseline + 33% of features drifted |
 | Static model by week 12 | ROC-AUC **0.69** (-0.13 vs. baseline) |
-| Managed model (retrained weeks 6 and 8) | ROC-AUC **0.80-0.83** throughout |
+| Managed model (retrained weeks 6 and 8) | ROC-AUC **0.80-0.83** from week 7 to week 12 |
 
 ![drift simulation](reports/drift_simulation.png)
 
-The Evidently report for the trigger week is `reports/evidently_drift_week_6.html`.
+The simulation assumes outcomes are known in the same week. Real churn is observed much later, so a real system
+would react more slowly. Running it also writes an Evidently report for the trigger week,
+`reports/evidently_drift_week_6.html` (not committed).
 
 ## Deploy (free live link)
 
@@ -91,7 +158,6 @@ ships a model that matches the code.
 3. Your dashboard is at `https://<service-name>.onrender.com` (API docs at `/docs`).
 
 The free plan sleeps after ~15 minutes idle, so the first request after a pause takes about 30-60 seconds.
-Add the live URL to the top of this README.
 
 ## Design notes & trade-offs
 
