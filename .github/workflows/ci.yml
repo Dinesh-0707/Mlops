@@ -43,7 +43,7 @@ jobs:
         if: github.ref == 'refs/heads/main'
         run: |
           echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
-          IMG=ghcr.io/${{ github.repository }}/churn-api
+          IMG=ghcr.io/${GITHUB_REPOSITORY,,}/churn-api   # image names must be lowercase
           docker tag churn-api:${{ github.sha }} $IMG:latest
           docker tag churn-api:${{ github.sha }} $IMG:${{ github.sha }}
           docker push $IMG:latest && docker push $IMG:${{ github.sha }}
