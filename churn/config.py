@@ -10,6 +10,12 @@ MODELS_DIR = Path(os.getenv("CHURN_MODEL_DIR", ROOT / "models"))
 REPORTS_DIR = Path(os.getenv("CHURN_REPORTS_DIR", ROOT / "reports"))
 PREDICTION_LOG = Path(os.getenv("PREDICTION_LOG", ROOT / "logs" / "predictions.jsonl"))
 
+# --- Web frontend -----------------------------------------------------------
+ALLOWED_ORIGINS = os.getenv(
+    "ALLOWED_ORIGINS", "https://dinesh-0707.github.io,http://localhost:5173,http://localhost:4173"
+)
+FRONTEND_URL = os.getenv("FRONTEND_URL", "")  # when set, "/" redirects there
+
 SEED = 42
 TARGET = "churn"
 

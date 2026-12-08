@@ -14,7 +14,8 @@ from typing import Literal
 
 import pandas as pd
 from fastapi import FastAPI, HTTPException
-from fastapi.responses import FileResponse
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from pydantic import BaseModel, ConfigDict, Field, model_validator
 
 from churn import __version__
@@ -106,6 +107,15 @@ app = FastAPI(
 )
 
 
+# The React dashboard is served from GitHub Pages, so the browser needs CORS permission to call us.
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=[o.strip() for o in C.ALLOWED_ORIGINS.split(",") if o.strip()],
+    allow_methods=["GET", "POST"],
+    allow_headers=["content-type"],
+)
+
+
 def _predictor() -> Predictor:
     p = app.state.predictor
     if p is None:
@@ -123,6 +133,8 @@ def _score(customers: list[Customer]) -> list[Prediction]:
 
 @app.get("/", include_in_schema=False)
 def home():
+    if C.FRONTEND_URL:  # the dashboard lives elsewhere (GitHub Pages)
+        return RedirectResponse(C.FRONTEND_URL)
     return FileResponse(Path(__file__).parent / "static" / "index.html")
 
 

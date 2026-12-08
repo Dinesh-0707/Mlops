@@ -65,3 +65,16 @@ def test_dashboard(client):
     d = client.get("/dashboard/data").json()
     assert set(d["models"]) == {"logistic_regression", "random_forest", "xgboost"}
     assert d["model"]["model_version"] and "policy" in d and d["live"]["total_predictions"] >= 0
+
+
+def test_cors_allows_pages_origin_only(client):
+    ok = client.get("/health", headers={"origin": "https://dinesh-0707.github.io"})
+    assert ok.headers["access-control-allow-origin"] == "https://dinesh-0707.github.io"
+    other = client.get("/health", headers={"origin": "https://example.com"})
+    assert "access-control-allow-origin" not in other.headers
+
+
+def test_root_redirects_when_frontend_url_set(client, monkeypatch):
+    monkeypatch.setattr(C, "FRONTEND_URL", "https://example.github.io/app/")
+    r = client.get("/", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "https://example.github.io/app/"
